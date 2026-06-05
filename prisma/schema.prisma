@@ -1,0 +1,478 @@
+// SAMS - Sports Academy Management SaaS
+// Multi-tenant schema: every business table includes academyId
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN
+  ACADEMY_ADMIN
+  COACH
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  PARTIAL
+  OVERDUE
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum NotificationType {
+  PAYMENT_DUE
+  PAYMENT_RECEIVED
+  ATTENDANCE_MARKED
+  PERFORMANCE_SUBMITTED
+  SUBSCRIPTION_EXPIRING
+  SUBSCRIPTION_EXPIRED
+  SYSTEM
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  EXPORT
+  IMPORT
+  STATUS_CHANGE
+}
+
+// ─── Platform (no academyId) ─────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  phone         String?
+  role          UserRole
+  academyId     String?
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  academy       Academy?  @relation(fields: [academyId], references: [id])
+  coach         Coach?
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([academyId])
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("refresh_tokens")
+}
+
+// ─── Academy & Subscription ──────────────────────────────────────────────────
+
+model Academy {
+  id                  String             @id @default(cuid())
+  name                String
+  slug                String             @unique
+  email               String
+  phone               String?
+  address             String?
+  city                String?
+  state               String?
+  country             String             @default("IN")
+  logoUrl             String?
+  latitude            Float?
+  longitude           Float?
+  attendanceRadius    Int                @default(100)
+  receiptPrefix       String             @default("RCP")
+  receiptTemplate     Json?
+  subscriptionPlan    SubscriptionPlan   @default(STARTER)
+  subscriptionStatus  SubscriptionStatus @default(TRIAL)
+  subscriptionEndsAt  DateTime?
+  trialEndsAt         DateTime?
+  maxCoaches          Int                @default(5)
+  maxStudents         Int                @default(100)
+  maxBatches          Int                @default(10)
+  isActive            Boolean            @default(true)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  users               User[]
+  sports              Sport[]
+  plans               Plan[]
+  batches             Batch[]
+  coaches             Coach[]
+  students            Student[]
+  payments            Payment[]
+  coachAttendances    CoachAttendance[]
+  studentAttendances  StudentAttendance[]
+  performanceAttrs    PerformanceAttribute[]
+  performanceScores   PerformanceScore[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+
+  @@map("academies")
+}
+
+// ─── Sports Module ───────────────────────────────────────────────────────────
+
+model Sport {
+  id          String   @id @default(cuid())
+  academyId   String
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  academy Academy @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  batches Batch[]
+
+  @@unique([academyId, name])
+  @@index([academyId])
+  @@map("sports")
+}
+
+// ─── Plans Module ────────────────────────────────────────────────────────────
+
+model Plan {
+  id           String   @id @default(cuid())
+  academyId    String
+  name         String
+  description  String?
+  amount       Decimal  @db.Decimal(10, 2)
+  durationDays Int
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  academy  Academy   @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  students Student[]
+
+  @@unique([academyId, name])
+  @@index([academyId])
+  @@map("plans")
+}
+
+// ─── Batch Module ────────────────────────────────────────────────────────────
+
+model Batch {
+  id          String   @id @default(cuid())
+  academyId   String
+  sportId     String
+  name        String
+  description String?
+  startTime   String?
+  endTime     String?
+  maxCapacity Int?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  academy            Academy             @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  sport              Sport               @relation(fields: [sportId], references: [id])
+  batchCoaches       BatchCoach[]
+  batchStudents      BatchStudent[]
+  studentAttendances StudentAttendance[]
+  performanceScores  PerformanceScore[]
+
+  @@unique([academyId, name])
+  @@index([academyId])
+  @@index([sportId])
+  @@map("batches")
+}
+
+model BatchCoach {
+  id        String   @id @default(cuid())
+  academyId String
+  batchId   String
+  coachId   String
+  createdAt DateTime @default(now())
+
+  batch Batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  coach Coach @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, coachId])
+  @@index([academyId])
+  @@map("batch_coaches")
+}
+
+model BatchStudent {
+  id        String   @id @default(cuid())
+  academyId String
+  batchId   String
+  studentId String
+  joinedAt  DateTime @default(now())
+
+  batch   Batch   @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, studentId])
+  @@index([academyId])
+  @@map("batch_students")
+}
+
+// ─── Coach Module ────────────────────────────────────────────────────────────
+
+model Coach {
+  id          String    @id @default(cuid())
+  academyId   String
+  userId      String?   @unique
+  firstName   String
+  lastName    String
+  email       String
+  phone       String?
+  address     String?
+  photoUrl    String?
+  isActive    Boolean   @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  academy            Academy             @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  user               User?               @relation(fields: [userId], references: [id])
+  batchCoaches       BatchCoach[]
+  coachAttendances   CoachAttendance[]
+  performanceScores  PerformanceScore[]
+
+  @@unique([academyId, email])
+  @@index([academyId])
+  @@index([deletedAt])
+  @@map("coaches")
+}
+
+// ─── Student Module ──────────────────────────────────────────────────────────
+
+model Student {
+  id            String    @id @default(cuid())
+  academyId     String
+  planId        String?
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  dateOfBirth   DateTime?
+  address       String?
+  guardianName  String?
+  guardianPhone String?
+  photoUrl      String?
+  enrollmentDate DateTime @default(now())
+  isActive      Boolean   @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  academy            Academy             @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  plan               Plan?               @relation(fields: [planId], references: [id])
+  batchStudents      BatchStudent[]
+  payments           Payment[]
+  studentAttendances StudentAttendance[]
+  performanceScores  PerformanceScore[]
+
+  @@index([academyId])
+  @@index([deletedAt])
+  @@map("students")
+}
+
+// ─── Accounts & Fees Module ──────────────────────────────────────────────────
+
+model Payment {
+  id            String        @id @default(cuid())
+  academyId     String
+  studentId     String
+  receiptNumber String
+  amount        Decimal       @db.Decimal(10, 2)
+  paidAmount    Decimal       @db.Decimal(10, 2) @default(0)
+  dueDate       DateTime
+  paidAt        DateTime?
+  status        PaymentStatus @default(PENDING)
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  academy Academy @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([academyId, receiptNumber])
+  @@index([academyId])
+  @@index([studentId])
+  @@index([status])
+  @@map("payments")
+}
+
+// ─── Attendance Module ───────────────────────────────────────────────────────
+
+model CoachAttendance {
+  id        String           @id @default(cuid())
+  academyId String
+  coachId   String
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  latitude  Float?
+  longitude Float?
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  academy Academy @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  coach   Coach   @relation(fields: [coachId], references: [id])
+
+  @@unique([coachId, date])
+  @@index([academyId])
+  @@map("coach_attendances")
+}
+
+model StudentAttendance {
+  id        String           @id @default(cuid())
+  academyId String
+  batchId   String
+  studentId String
+  date      DateTime         @db.Date
+  status    AttendanceStatus
+  markedBy  String?
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  academy Academy @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  batch   Batch   @relation(fields: [batchId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([batchId, studentId, date])
+  @@index([academyId])
+  @@map("student_attendances")
+}
+
+// ─── Performance Module ──────────────────────────────────────────────────────
+
+model PerformanceAttribute {
+  id          String   @id @default(cuid())
+  academyId   String
+  name        String
+  description String?
+  maxScore    Int      @default(10)
+  isApproved  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  academy Academy            @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  scores  PerformanceScore[]
+
+  @@unique([academyId, name])
+  @@index([academyId])
+  @@map("performance_attributes")
+}
+
+model PerformanceScore {
+  id          String   @id @default(cuid())
+  academyId   String
+  attributeId String
+  studentId   String
+  batchId     String
+  coachId     String
+  score       Int
+  notes       String?
+  scoredAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  academy   Academy              @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  attribute PerformanceAttribute @relation(fields: [attributeId], references: [id])
+  student   Student              @relation(fields: [studentId], references: [id])
+  batch     Batch                @relation(fields: [batchId], references: [id])
+  coach     Coach                @relation(fields: [coachId], references: [id])
+
+  @@index([academyId])
+  @@index([studentId])
+  @@index([batchId])
+  @@map("performance_scores")
+}
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  academyId String?
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  academy Academy? @relation(fields: [academyId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([academyId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+// ─── Audit Log ───────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  academyId  String?
+  userId     String?
+  action     AuditAction
+  entity     String
+  entityId   String?
+  changes    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime    @default(now())
+
+  academy Academy? @relation(fields: [academyId], references: [id], onDelete: SetNull)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([academyId])
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

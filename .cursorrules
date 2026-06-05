@@ -1,0 +1,130 @@
+
+You are working on SAMS (Sports Academy Management SaaS), a production Next.js 15 App Router application.
+
+ABSOLUTE RULES — never violate these:
+
+1. MULTI-TENANCY: Every Prisma query on a business model MUST include where: { academyId }. No exceptions. Verify before every DB call.
+
+2. API RESPONSES: Always use successResponse() and errorResponse() from lib/api/response.ts. Never return raw objects.
+
+3. VALIDATION: Every API route MUST validate its input with Zod via lib/api/validate.ts before touching the database.
+
+4. AUDIT LOGS: Every mutation (create, update, delete, status change) must call createAuditLog() from lib/api/audit.ts.
+
+5. TYPE SAFETY: TypeScript strict mode is on. Never use any. Never disable eslint rules. Fix types properly.
+
+6. AUTH: Never trust client-provided academyId. Always extract it from the verified JWT payload (x-academy-id header set by middleware).
+
+7. SOFT DELETES: Coach and Student use soft deletes. Always add where: { deletedAt: null } to active-record queries.
+
+8. ERROR HANDLING: Every async function must be wrapped in try/catch. Return proper HTTP status codes (400 validation, 401 unauth, 403 forbidden, 404 not found, 409 conflict, 500 server error).
+
+9. FILE STRUCTURE: 
+   - DB logic → lib/services/
+   - API routes → app/api/
+   - Reusable UI → components/
+   - Page-level UI → app/(dashboard)/
+   - TanStack Query hooks → hooks/
+   - Zod schemas → lib/validations/
+   - Zustand stores → stores/
+
+10. UI STANDARDS:
+    - Every list page needs: search, filters, pagination, empty state, skeleton loader, export button
+    - Every form needs: React Hook Form + Zod resolver, loading state on submit, error display per field
+    - Every destructive action needs a confirmation dialog (shadcn AlertDialog)
+    - Every mutation needs a toast notification (sonner)
+
+11. IMPORTS: Use @/ path aliases. No relative ../../../ imports.
+
+12. ENV: Never hardcode secrets. Always use process.env. Add all new env vars to .env.example.
+
+CODING STYLE:
+- Functional components only. No class components.
+- Named exports for components, default export for page files.
+- Keep API route handlers thin — delegate to service functions.
+- Keep components presentational — delegate data fetching to hooks.
+- Co-locate types with their usage; shared types in types/ folder.
+
+BEFORE COMPLETING ANY TASK:
+- Confirm the feature works end-to-end (API → hook → UI → toast → audit log)
+- Confirm TypeScript compiles with no errors for the changed files
+- Confirm no hardcoded academyId values exist in new code
+---
+
+━━━ FOLDER STRUCTURE ━━━
+Generate this exact structure:
+
+app/
+  (auth)/login/page.tsx
+  (auth)/register/page.tsx
+  (dashboard)/layout.tsx
+  (dashboard)/admin/dashboard/page.tsx
+  (dashboard)/admin/sports/page.tsx
+  (dashboard)/admin/batches/page.tsx
+  (dashboard)/admin/coaches/page.tsx
+  (dashboard)/admin/students/page.tsx
+  (dashboard)/admin/accounts/page.tsx
+  (dashboard)/admin/attendance/page.tsx
+  (dashboard)/admin/performance/page.tsx
+  (dashboard)/admin/reports/page.tsx
+  (dashboard)/admin/notifications/page.tsx
+  (dashboard)/admin/settings/page.tsx
+  (dashboard)/coach/dashboard/page.tsx
+  (dashboard)/coach/attendance/page.tsx
+  (dashboard)/coach/students/page.tsx
+  (dashboard)/coach/performance/page.tsx
+  (super)/layout.tsx
+  (super)/dashboard/page.tsx
+  (super)/academies/page.tsx
+  (super)/subscriptions/page.tsx
+  api/auth/[...]/route.ts
+  api/sports/route.ts + [id]/route.ts
+  api/batches/route.ts + [id]/route.ts
+  api/coaches/route.ts + [id]/route.ts + import/route.ts
+  api/students/route.ts + [id]/route.ts + import/route.ts + template/route.ts
+  api/payments/route.ts + [id]/route.ts + [id]/receipt/route.ts
+  api/attendance/coach/route.ts
+  api/attendance/batch/[batchId]/route.ts
+  api/performance/attributes/route.ts + [id]/route.ts
+  api/performance/scores/route.ts
+  api/notifications/route.ts + [id]/read/route.ts
+  api/reports/[type]/pdf/route.ts + excel/route.ts + csv/route.ts
+  api/settings/route.ts
+  api/cron/notifications/route.ts
+  page.tsx (landing)
+
+components/
+  layout/ (sidebar, topbar, breadcrumbs, user-menu)
+  ui/ (shadcn components)
+  shared/ (data-table, file-upload, confirm-dialog, skeleton, empty-state, export-button, fee-calculator-preview, receipt-pdf)
+  charts/ (revenue-chart, attendance-chart, performance-chart, student-growth-chart)
+  notifications/ (bell, drawer, notification-item)
+
+lib/
+  auth/ (jwt, password, session, tokens)
+  api/ (response, validate, audit, pagination)
+  services/ (sports, batches, coaches, students, payments, attendance, performance, notifications, settings, subscriptions)
+  validations/ (all Zod schemas)
+  utils/ (fee-calculator, receipt-number, date, cn, gps)
+  email/ (resend client + templates)
+  storage/ (s3 client + upload helpers)
+  pdf/ (receipt template, report templates)
+
+hooks/
+  use-sports.ts, use-batches.ts, use-coaches.ts, use-students.ts
+  use-payments.ts, use-attendance.ts, use-performance.ts
+  use-notifications.ts, use-settings.ts, use-auth.ts
+
+stores/
+  auth-store.ts, ui-store.ts, notification-store.ts
+
+types/
+  api.ts, auth.ts, models.ts, enums.ts
+
+prisma/
+  schema.prisma
+  seed.ts
+  migrations/
+
+public/
+  images/, icons/, templates/csv/

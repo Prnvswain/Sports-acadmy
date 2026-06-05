@@ -1,0 +1,2 @@
+firstName,lastName,email,phone,dateOfBirth,guardianName,guardianPhone,planName
+John,Doe,john@example.com,9876543210,2010-05-15,Jane Doe,9876543211,Monthly Plan
