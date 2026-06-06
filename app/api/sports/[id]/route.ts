@@ -90,9 +90,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       action: "UPDATE",
       entity: "Sport",
       entityId: id,
-      changes: input,
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      newData: input as Record<string, unknown>,
+      ip: request.headers.get("x-forwarded-for"),
     });
 
     return successResponse(sport);
@@ -140,8 +139,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       action: "DELETE",
       entity: "Sport",
       entityId: id,
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      ip: request.headers.get("x-forwarded-for"),
     });
 
     return successResponse({ id, deleted: true });

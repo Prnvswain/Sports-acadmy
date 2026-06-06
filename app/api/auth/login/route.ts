@@ -20,8 +20,7 @@ export async function POST(request: Request) {
       action: "LOGIN",
       entity: "User",
       entityId: result.user.id,
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      ip: request.headers.get("x-forwarded-for"),
     });
 
     const response = successResponse({ user: result.user });

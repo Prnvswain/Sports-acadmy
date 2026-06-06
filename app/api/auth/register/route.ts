@@ -19,8 +19,7 @@ export async function POST(request: Request) {
       action: "CREATE",
       entity: "Academy",
       entityId: result.academyId,
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      ip: request.headers.get("x-forwarded-for"),
     });
 
     const response = successResponse({

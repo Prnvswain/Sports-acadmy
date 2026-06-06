@@ -26,28 +26,16 @@ export async function storeRefreshToken(
 }
 
 export async function revokeRefreshToken(token: string): Promise<void> {
-  await prisma.refreshToken.updateMany({
-    where: {
-      token: hashToken(token),
-      revokedAt: null,
-    },
-    data: {
-      revokedAt: new Date(),
-    },
+  await prisma.refreshToken.deleteMany({
+    where: { token: hashToken(token) },
   });
 }
 
 export async function revokeAllUserRefreshTokens(
   userId: string,
 ): Promise<void> {
-  await prisma.refreshToken.updateMany({
-    where: {
-      userId,
-      revokedAt: null,
-    },
-    data: {
-      revokedAt: new Date(),
-    },
+  await prisma.refreshToken.deleteMany({
+    where: { userId },
   });
 }
 
@@ -57,7 +45,6 @@ export async function validateRefreshToken(
   const record = await prisma.refreshToken.findFirst({
     where: {
       token: hashToken(token),
-      revokedAt: null,
       expiresAt: { gt: new Date() },
     },
     select: { userId: true },

@@ -23,8 +23,7 @@ export async function POST(request: NextRequest) {
         action: "LOGOUT",
         entity: "User",
         entityId: context.userId,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ip: request.headers.get("x-forwarded-for"),
       });
     }
 

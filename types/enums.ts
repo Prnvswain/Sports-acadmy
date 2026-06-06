@@ -6,6 +6,15 @@ export const UserRole = {
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
+export const AcademyStatus = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+  SUSPENDED: "SUSPENDED",
+} as const;
+
+export type AcademyStatus =
+  (typeof AcademyStatus)[keyof typeof AcademyStatus];
+
 export const SubscriptionStatus = {
   TRIAL: "TRIAL",
   ACTIVE: "ACTIVE",
@@ -16,48 +25,62 @@ export const SubscriptionStatus = {
 export type SubscriptionStatus =
   (typeof SubscriptionStatus)[keyof typeof SubscriptionStatus];
 
-export const SubscriptionPlan = {
-  STARTER: "STARTER",
-  PROFESSIONAL: "PROFESSIONAL",
-  ENTERPRISE: "ENTERPRISE",
+export const BatchStatus = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+  COMPLETED: "COMPLETED",
 } as const;
 
-export type SubscriptionPlan =
-  (typeof SubscriptionPlan)[keyof typeof SubscriptionPlan];
+export type BatchStatus = (typeof BatchStatus)[keyof typeof BatchStatus];
 
 export const PaymentStatus = {
   PENDING: "PENDING",
   PAID: "PAID",
-  PARTIAL: "PARTIAL",
   OVERDUE: "OVERDUE",
-  CANCELLED: "CANCELLED",
 } as const;
 
 export type PaymentStatus =
   (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
-export const AttendanceStatus = {
+export const PaymentMethod = {
+  CASH: "CASH",
+  UPI: "UPI",
+  CARD: "CARD",
+  BANK_TRANSFER: "BANK_TRANSFER",
+  OTHER: "OTHER",
+} as const;
+
+export type PaymentMethod =
+  (typeof PaymentMethod)[keyof typeof PaymentMethod];
+
+export const CoachAttendanceStatus = {
   PRESENT: "PRESENT",
   ABSENT: "ABSENT",
   LATE: "LATE",
-  EXCUSED: "EXCUSED",
 } as const;
 
-export type AttendanceStatus =
-  (typeof AttendanceStatus)[keyof typeof AttendanceStatus];
+export type CoachAttendanceStatus =
+  (typeof CoachAttendanceStatus)[keyof typeof CoachAttendanceStatus];
 
-export const NotificationType = {
-  PAYMENT_DUE: "PAYMENT_DUE",
-  PAYMENT_RECEIVED: "PAYMENT_RECEIVED",
-  ATTENDANCE_MARKED: "ATTENDANCE_MARKED",
-  PERFORMANCE_SUBMITTED: "PERFORMANCE_SUBMITTED",
-  SUBSCRIPTION_EXPIRING: "SUBSCRIPTION_EXPIRING",
-  SUBSCRIPTION_EXPIRED: "SUBSCRIPTION_EXPIRED",
-  SYSTEM: "SYSTEM",
+export const StudentAttendanceStatus = {
+  PRESENT: "PRESENT",
+  ABSENT: "ABSENT",
+  LATE: "LATE",
+  LEAVE: "LEAVE",
+  HALF_DAY: "HALF_DAY",
 } as const;
 
-export type NotificationType =
-  (typeof NotificationType)[keyof typeof NotificationType];
+export type StudentAttendanceStatus =
+  (typeof StudentAttendanceStatus)[keyof typeof StudentAttendanceStatus];
+
+export const PerformanceAttributeStatus = {
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED",
+} as const;
+
+export type PerformanceAttributeStatus =
+  (typeof PerformanceAttributeStatus)[keyof typeof PerformanceAttributeStatus];
 
 export const AuditAction = {
   CREATE: "CREATE",

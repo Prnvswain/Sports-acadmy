@@ -77,9 +77,8 @@ export async function POST(request: NextRequest) {
       action: "CREATE",
       entity: "Sport",
       entityId: sport.id,
-      changes: input as Record<string, unknown>,
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      newData: input as Record<string, unknown>,
+      ip: request.headers.get("x-forwarded-for"),
     });
 
     return successResponse(sport, 201);

@@ -37,8 +37,6 @@ async function uniqueSlug(base: string): Promise<string> {
 function mapUserToAuthUser(user: {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
   role: UserRole;
   academyId: string | null;
   isActive: boolean;
@@ -46,8 +44,6 @@ function mapUserToAuthUser(user: {
   return {
     id: user.id,
     email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
     role: user.role,
     academyId: user.academyId,
     isActive: user.isActive,
@@ -86,11 +82,6 @@ export async function loginUser(input: LoginInput): Promise<{
     throw new AuthError("Account is inactive", "INACTIVE");
   }
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { lastLoginAt: new Date() },
-  });
-
   const tokens = await issueTokenPair({
     sub: user.id,
     email: user.email,
@@ -120,18 +111,38 @@ export async function registerAcademy(input: RegisterInput): Promise<{
   const slug = await uniqueSlug(input.academyName);
   const passwordHash = await hashPassword(input.adminPassword);
   const trialDays = parseInt(process.env.TRIAL_DAYS ?? "14", 10);
-  const trialEndsAt = new Date();
-  trialEndsAt.setDate(trialEndsAt.getDate() + trialDays);
+  const startDate = new Date();
+  const endDate = new Date();
+  endDate.setDate(endDate.getDate() + trialDays);
 
   const result = await prisma.$transaction(async (tx) => {
+    const starterPlan = await tx.subscriptionPlan.findFirst({
+      where: { name: "Starter", isActive: true },
+    });
+
+    if (!starterPlan) {
+      throw new AuthError(
+        "No subscription plan available",
+        "NOT_FOUND",
+      );
+    }
+
     const academy = await tx.academy.create({
       data: {
         name: input.academyName,
         slug,
-        email: input.academyEmail.toLowerCase(),
-        phone: input.academyPhone,
-        trialEndsAt,
-        subscriptionStatus: "TRIAL",
+        address: input.academyPhone ?? undefined,
+        status: "ACTIVE",
+      },
+    });
+
+    await tx.subscription.create({
+      data: {
+        academyId: academy.id,
+        planId: starterPlan.id,
+        startDate,
+        endDate,
+        status: "TRIAL",
       },
     });
 
@@ -139,11 +150,29 @@ export async function registerAcademy(input: RegisterInput): Promise<{
       data: {
         email,
         passwordHash,
-        firstName: input.adminFirstName,
-        lastName: input.adminLastName,
         role: "ACADEMY_ADMIN",
         academyId: academy.id,
       },
+    });
+
+    await tx.setting.createMany({
+      data: [
+        {
+          academyId: academy.id,
+          key: "contact_email",
+          value: input.academyEmail.toLowerCase(),
+        },
+        {
+          academyId: academy.id,
+          key: "admin_name",
+          value: `${input.adminFirstName} ${input.adminLastName}`,
+        },
+        {
+          academyId: academy.id,
+          key: "receipt_prefix",
+          value: "RCP",
+        },
+      ],
     });
 
     return { academy, user };
@@ -202,8 +231,6 @@ export async function getCurrentUser(userId: string): Promise<AuthUser | null> {
     select: {
       id: true,
       email: true,
-      firstName: true,
-      lastName: true,
       role: true,
       academyId: true,
       isActive: true,

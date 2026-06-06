@@ -7,10 +7,12 @@ import {
 import type { PaginatedResponse } from "@/types/api";
 import type { SportItem } from "@/types/models";
 import type { UpdateSportInput } from "@/lib/validations/sports";
+import { Prisma } from "@prisma/client";
 
 interface CreateSportData {
   name: string;
   description?: string;
+  fee?: number;
   isActive?: boolean;
 }
 
@@ -21,6 +23,7 @@ function mapSport(sport: {
   academyId: string;
   name: string;
   description: string | null;
+  fee: Prisma.Decimal;
   isActive: boolean;
 }): SportItem {
   return {
@@ -28,6 +31,7 @@ function mapSport(sport: {
     academyId: sport.academyId,
     name: sport.name,
     description: sport.description,
+    fee: Number(sport.fee),
     isActive: sport.isActive,
   };
 }
@@ -38,9 +42,7 @@ export async function listSports(
 ): Promise<PaginatedResponse<SportItem>> {
   const where = {
     academyId,
-    ...(params.search
-      ? { name: { contains: params.search } }
-      : {}),
+    ...(params.search ? { name: { contains: params.search } } : {}),
   };
 
   const [items, total] = await Promise.all([
@@ -78,6 +80,7 @@ export async function createSport(
       academyId,
       name: input.name,
       description: input.description,
+      fee: input.fee ?? 0,
       isActive: input.isActive ?? true,
     },
   });

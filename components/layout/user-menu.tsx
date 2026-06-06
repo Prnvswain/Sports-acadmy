@@ -10,9 +10,7 @@ export function UserMenu() {
   return (
     <div className="flex items-center gap-2">
       <div className="hidden text-right text-sm md:block">
-        <p className="font-medium">
-          {user ? `${user.firstName} ${user.lastName}` : "Guest"}
-        </p>
+        <p className="font-medium">{user?.email ?? "Guest"}</p>
         <p className="text-xs text-muted-foreground">
           {user?.role ?? "Not signed in"}
         </p>

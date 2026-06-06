@@ -1,12 +1,9 @@
-// Shared domain model types — extended as modules are built
 export interface AcademyProfile {
   id: string;
   name: string;
   slug: string;
-  email: string;
-  logoUrl: string | null;
-  subscriptionPlan: string;
-  subscriptionStatus: string;
+  logo: string | null;
+  status: string;
 }
 
 export interface SportItem {
@@ -14,6 +11,7 @@ export interface SportItem {
   academyId: string;
   name: string;
   description: string | null;
+  fee: number;
   isActive: boolean;
 }
 
@@ -22,23 +20,21 @@ export interface BatchItem {
   academyId: string;
   sportId: string;
   name: string;
-  isActive: boolean;
+  status: string;
 }
 
 export interface CoachItem {
   id: string;
   academyId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
+  name: string;
+  phone: string | null;
   isActive: boolean;
 }
 
 export interface StudentItem {
   id: string;
   academyId: string;
-  firstName: string;
-  lastName: string;
-  email: string | null;
+  name: string;
+  phone: string | null;
   isActive: boolean;
 }
